@@ -707,6 +707,8 @@ export interface TeamMember extends Employee {
   department: string;
   phone: string;
   status: TeamStatus;
+   _id?: string;
+  resetRequested?: boolean;
 }
 
 // The full team, with saved profile edits applied and today's status attached.

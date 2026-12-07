@@ -14,6 +14,20 @@ import {
 } from "docx";
 import { saveAs } from "file-saver";
 
+// export type AttendanceReportRow = {
+//   employeeId: string;
+//   name?: string;
+//   department?: string;
+//   designation?: string;
+//   dateKey: string;
+//   checkIn?: string | null;
+//   checkOut?: string | null;
+//   status?: string;
+//   breakMinutes?: number;
+//   workMinutes?: number;
+// };
+
+
 export type AttendanceReportRow = {
   employeeId: string;
   name?: string;
@@ -23,6 +37,7 @@ export type AttendanceReportRow = {
   checkIn?: string | null;
   checkOut?: string | null;
   status?: string;
+  breaks?: string;
   breakMinutes?: number;
   workMinutes?: number;
 };
@@ -34,10 +49,45 @@ const columns = [
   "Department",
   "Check In",
   "Check Out",
-  "Status",
+  "Break Details",
   "Break (min)",
   "Worked (min)",
+  "Status",
 ];
+
+
+const formatTime = (value?: string | null) => {
+  if (!value) return "-";
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "-";
+
+  return parsed.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
+};
+
+
+// const getRows = (data: AttendanceReportRow[]) =>
+//   data.map((item) => [
+//     item.dateKey || "",
+//     item.employeeId || "",
+//     item.name || "",
+//     item.department || "",
+//     item.checkIn
+//       ? new Date(item.checkIn).toLocaleTimeString("en-IN")
+//       : "-",
+//     item.checkOut
+//       ? new Date(item.checkOut).toLocaleTimeString("en-IN")
+//       : "-",
+//     item.status || "-",
+//     item.breakMinutes ?? 0,
+//     item.workMinutes ?? 0,
+//   ]);
+
 
 const getRows = (data: AttendanceReportRow[]) =>
   data.map((item) => [
@@ -45,16 +95,14 @@ const getRows = (data: AttendanceReportRow[]) =>
     item.employeeId || "",
     item.name || "",
     item.department || "",
-    item.checkIn
-      ? new Date(item.checkIn).toLocaleTimeString("en-IN")
-      : "-",
-    item.checkOut
-      ? new Date(item.checkOut).toLocaleTimeString("en-IN")
-      : "-",
-    item.status || "-",
+    formatTime(item.checkIn),
+    formatTime(item.checkOut),
+    item.breaks || "-",
     item.breakMinutes ?? 0,
     item.workMinutes ?? 0,
+    item.status || "-",
   ]);
+
 
 const fileName = (period: string) =>
   `Attendance_Report_${period}`;
@@ -97,17 +145,18 @@ export function exportExcel(
     ...getRows(data),
   ]);
 
-  worksheet["!cols"] = [
-    { wch: 14 },
-    { wch: 16 },
-    { wch: 24 },
-    { wch: 20 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 14 },
-  ];
+ worksheet["!cols"] = [
+  { wch: 14 },
+  { wch: 16 },
+  { wch: 24 },
+  { wch: 20 },
+  { wch: 15 },
+  { wch: 15 },
+  { wch: 40 },
+  { wch: 14 },
+  { wch: 14 },
+  { wch: 14 },
+];
 
   const workbook = XLSX.utils.book_new();
 

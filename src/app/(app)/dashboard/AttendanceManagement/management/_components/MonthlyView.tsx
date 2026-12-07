@@ -62,6 +62,8 @@ import {
 import { apiAllAttendanceMonth } from "@/app/data/attendanceApi";
 import styles from "../attendance.module.css";
 
+import { exportPDF } from '@/app/(app)/dashboard/AttendanceManagement/management/_components/exportReport'
+
 interface ApiAttendanceRecord {
   _id: string;
   employeeId: string;
@@ -75,6 +77,13 @@ interface ApiAttendanceRecord {
   photoUrl?: string;
   source?: string;
   workMinutes?: number;
+
+  breaks?: {
+    start: string;
+    end?: string | null;
+  }[];
+
+  breakMinutes?: number;
 }
 
 interface ApiResponse {
@@ -102,6 +111,50 @@ const normalizeStatus = (status?: string): AttStatus | null => {
   return allowed.includes(normalized as AttStatus)
     ? (normalized as AttStatus)
     : null;
+};
+
+
+const formatBreakDetails = (
+  breaks: ApiAttendanceRecord["breaks"] = []
+) => {
+  if (!breaks?.length) return "-";
+
+  return breaks.map((item) =>
+    `${formatTimeIST(item.start)} - ${
+      item.end ? formatTimeIST(item.end) : "Ongoing"
+    }`
+  ).join(", ");
+};
+
+const formatTimeIST = (value?: string | null) => {
+  if (!value) return "-";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
+};
+
+const calculateBreakMinutes = (
+  breaks: ApiAttendanceRecord["breaks"] = []
+) => {
+  return breaks.reduce((total, item) => {
+    if (!item.start || !item.end) return total;
+
+    const start = new Date(item.start).getTime();
+    const end = new Date(item.end).getTime();
+
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
+      return total;
+    }
+
+    return total + Math.round((end - start) / 60000);
+  }, 0);
 };
 
 export default function MonthlyView() {
@@ -180,6 +233,33 @@ export default function MonthlyView() {
   useEffect(() => {
     fetchMonthlyData();
   }, [fetchMonthlyData]);
+
+
+  // Convert fetched monthly API records into export format
+const attendanceReportData = useMemo(
+  () =>
+    apiRecords.map((record) => ({
+      employeeId: record.employeeId,
+      name: record.name || record.employeeId,
+      department: record.department || "",
+      designation: record.designation || "",
+      dateKey: record.dateKey,
+      checkIn: record.checkIn || null,
+      checkOut: record.checkOut || null,
+      status: record.status || "-",
+
+      breaks: formatBreakDetails(record.breaks),
+
+      breakMinutes:
+        record.breakMinutes ??
+        calculateBreakMinutes(record.breaks),
+
+      workMinutes: record.workMinutes ?? 0,
+    })),
+  [apiRecords]
+);
+
+//console.log("api Records....................month..........",  apiRecords);
 
   // All calendar dates in selected month
   const keys = useMemo(() => {
@@ -556,12 +636,17 @@ const m = normalizedStatus
                 <PenLine size={17} /> Bulk Update
               </button>
             )}
+
+            
           </>
         }
       />
       <div className={styles.layout}>
         <div className={styles.main}>
+
+         
           <Tabs />
+                 
           {stats}
 
           {!isMobile ? (
@@ -671,11 +756,25 @@ const m = normalizedStatus
           {isMobile && <PromoCard variant="banner" />}
         </div>
 
+
         {!isMobile && (
           <aside className={styles.aside}>
             <MiniCalendar />
             <AttendanceSummaryCard />
-            <QuickActions variant="monthly" />
+            {/* <QuickActions variant="monthly" /> */}
+
+            <QuickActions
+              variant="monthly"
+              reportData={attendanceReportData}
+              period={selectedMonth}
+            />
+
+            {/* <QuickActions
+  variant="yearly"
+  reportData={attendanceReportData}
+  period={String(year)}
+/> */}
+                         
             <PromoCard variant="monthly" />
           </aside>
         )}

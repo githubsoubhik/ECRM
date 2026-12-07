@@ -5,6 +5,7 @@ import React, { useState, useSyncExternalStore } from 'react';
 import { Calendar, Clock, MapPin } from 'lucide-react';
 import styles from '../mark/mark.module.css';
 import { Employee } from '@/app/data/employeeData';
+import { redirect } from 'next/dist/client/components/navigation';
 
 interface Props {
   employee: Employee;
@@ -46,6 +47,11 @@ export default function EmployeeDetailsCard({
   const [imgFailed, setImgFailed] = useState(false);
 
   const showImg = Boolean(employee.photoUrl) && !imgFailed;
+
+  const editProfile = () => {
+      
+     redirect(`/dashboard/Myprofile`);
+  };
 
   const avatar = (
     <div className={styles.avatarWrapper}>
@@ -101,7 +107,8 @@ export default function EmployeeDetailsCard({
           <h2 className={styles.employeeTitle}>Employee Details</h2>
           <div className={styles.titleUnderline} />
         </div>
-        <button type="button" className={styles.editBtn} onClick={onEdit}>
+        {/* <button type="button" className={styles.editBtn} onClick={onEdit}> */}
+         <button type="button" className={styles.editBtn} onClick={editProfile}>
           Edit Profile
         </button>
       </div>

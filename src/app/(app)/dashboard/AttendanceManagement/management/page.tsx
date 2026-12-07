@@ -192,7 +192,7 @@ const {
       refresh();
       notify(`Manual change removed for ${e.name}.`);
     },
-    [employees, refresh, notify],
+    [employees, refresh, notify],                                                                                                                                                                                                               
   );
 
   const exportMonth = useCallback(() => {
@@ -435,7 +435,7 @@ console.log("dailyAttendance,,,,,,,,,,,,,,,,,,,,,,,", dailyAttendance);
       )}
 
       {view === "monthly" && <MonthlyView />}
-      {view === "calendar" && <CalendarView />}
+      {view === "calendar" && <CalendarView  />}
       {view === "employee" && <EmployeeView />}
       {view === "reports" && <ReportsView />}
 

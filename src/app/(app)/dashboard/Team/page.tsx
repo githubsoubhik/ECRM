@@ -65,6 +65,9 @@ import {
 } from "../../../data/employeeData";
 import styles from "./Team.module.css";
 
+import { Suspense} from "react";
+import { useSearchParams } from "next/navigation";
+
 import {fetchWithAuth} from '../../../../../lib/fetchWithAuth.js';
 
 /* ------------------------------------------------------------------ */
@@ -128,30 +131,7 @@ function useIsMobile(breakpoint = 767) {
 
 
 
-/* ------------------------------------------------------------------ */
-/* Small pieces                                                        */
-/* ------------------------------------------------------------------ */
 
-// function Avatar({ member, size }: { member: TeamMember; size: number }) {
-//   const [failed, setFailed] = useState(false);
-
-
-//  console.log("members........photo", member.photoUrl);
-
-
-//   return (
-//     <div className={styles.avatar} style={{ width: size, height: size }}>
-//       {!failed && member.photoUrl ? (
-//         // eslint-disable-next-line @next/next/no-img-element
-//         <img src={member.photoUrl} alt={member.name} onError={(e) =>  {console.error("Image failed to load:", member.photoUrl, e); setFailed(true)}} />
-      
-//       ) : (
-//         <span style={{ fontSize: size * 0.34 }}>{initials(member.name)} </span>
-       
-//       )}
-//     </div>
-//   );
-// }
 
 function Avatar({ member, size }: { member: TeamMember; size: number }) {
   const [failed, setFailed] = useState(false);
@@ -269,13 +249,21 @@ const PhoneSolid = () => (
   </svg>
 );
 
+
+//console.log("REQUEST PASSWORD", `reserequests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:");
+
+
+
 function MemberCard({
-  member,
+    member,
   view,
   menuOpen,
   onMenuToggle,
   onLeaveToggle,
   onRemove,
+  handleReset,
+  canReset,
+  highlight,
 }: {
   member: TeamMember;
   view: "grid" | "list";
@@ -283,6 +271,9 @@ function MemberCard({
   onMenuToggle: () => void;
   onLeaveToggle: () => void;
   onRemove?: () => void;
+  handleReset: (emp: TeamMember) => void;
+  canReset: boolean;
+  highlight?: boolean;
 }) {
   const contact = (
     <div className={styles.contact}>
@@ -300,7 +291,15 @@ function MemberCard({
   );
 
   return (
-    <article className={`${styles.card} ${view === "list" ? styles.cardList : styles.cardGrid}`}>
+    <article
+      id={`emp-${member.id}`}
+      className={`${styles.card} ${view === "list" ? styles.cardList : styles.cardGrid}`}
+      style={
+        highlight
+          ? { outline: "3px solid #2563eb", boxShadow: "0 0 0 6px rgba(37,99,235,.18)", transition: "all .3s" }
+          : undefined
+      }
+    >
       <Avatar member={member} size={view === "list" ? 64 : 58} />
       <div className={styles.cardTop}>
         <StatusBadge status={member.status} />
@@ -311,6 +310,21 @@ function MemberCard({
         <p className={styles.role}>{member.designation}</p>
         <p className={styles.memberDept}>{member.department}</p>
       </div>
+
+      {member.resetRequested && (
+        <span style={{ background: "#fee2e2", color: "#b91c1c", fontSize: 11, padding: "4px 8px", borderRadius: 999 }}>
+          Reset requested
+        </span>
+      )}
+
+      {canReset && (
+        <div>
+          <button className={styles.resetBtn} onClick={() => handleReset(member)}>
+            Reset Password
+          </button>
+        </div>
+      )}
+
       {contact}
     </article>
   );
@@ -362,13 +376,14 @@ async function resizePhoto(file: File, size = 256): Promise<string> {
 }
 
 const DEPARTMENTS = [
-  "Social Media",
+  "Digital Marketing",
   "Graphics Design",
   "Marketing",
   "Sales",
   "HR",
   "Finance",
   "Web Development",
+  "Video Editing",
 ] as const;
 
 const ROLES = ["Super Admin", "Admin", "Hr", "employee", "staff"] as const;
@@ -386,387 +401,6 @@ interface MemberForm {
   profileImage: string;
 }
 
-// type FormErrors = Partial<Record<keyof MemberForm | "form", string>>;
-
-
-
-
-
-// function AddMemberModal({
-//   departments,
-//   designations,
-//   onClose,
-//   onAdded,
-// }: {
-//   departments?: string[];
-//   designations?: string[];
-//   onClose: () => void;
-//   onAdded: (employee: any) => void;
-// }) {
-//   const [form, setForm] = useState<MemberForm>({
-//     employeeId: "",
-//     firstName: "",
-//     lastName: "",
-//     email: "",
-//     phone: "",
-//     password: "",
-//     role: "employee",
-//     department: DEPARTMENTS[0],
-//     designation: "",
-//     profileImage: "",
-//   });
-
-//   const [errors, setErrors] = useState<FormErrors>({});
-//   const [photoBusy, setPhotoBusy] = useState(false);
-//   const fileRef = useRef<HTMLInputElement>(null);
-//   const firstFieldRef = useRef<HTMLInputElement>(null);
-
-//   useEffect(() => {
-//     firstFieldRef.current?.focus();
-//     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-//     window.addEventListener("keydown", onKey);
-//     document.body.style.overflow = "hidden";
-//     return () => {
-//       window.removeEventListener("keydown", onKey);
-//       document.body.style.overflow = "";
-//     };
-//   }, [onClose]);
-
-//   const set = <K extends keyof MemberForm>(key: K, value: MemberForm[K]) => {
-//     setForm((f) => ({ ...f, [key]: value }));
-//     setErrors((e) => ({ ...e, [key]: undefined, form: undefined }));
-//   };
-
-//   const pickPhoto = async (file?: File) => {
-//     if (!file) return;
-//     if (!file.type.startsWith("image/")) {
-//       setErrors((e) => ({
-//         ...e,
-//         profileImage: "Please choose an image file (JPG, PNG, WebP).",
-//       }));
-//       return;
-//     }
-
-//     setPhotoBusy(true);
-//     try {
-//       const reader = new FileReader();
-//       reader.onload = (event) => {
-//         set("profileImage", event.target?.result as string);
-//         setPhotoBusy(false);
-//       };
-//       reader.readAsDataURL(file);
-//     } catch {
-//       setErrors((e) => ({
-//         ...e,
-//         profileImage: "Couldn't read that image. Try another one.",
-//       }));
-//       setPhotoBusy(false);
-//     } finally {
-//       if (fileRef.current) fileRef.current.value = "";
-//     }
-//   };
-
-//   const validate = (): boolean => {
-//     const e: FormErrors = {};
-
-//     if (!form.employeeId.trim()) {
-//       e.employeeId = "Employee ID is required.";
-//     }
-//     if (!form.firstName.trim()) {
-//       e.firstName = "First name is required.";
-//     }
-//     if (!form.lastName.trim()) {
-//       e.lastName = "Last name is required.";
-//     }
-//     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-//       e.email = "Please provide a valid email address.";
-//     }
-//     if (!form.password || form.password.length < 6) {
-//       e.password = "Password must be at least 6 characters.";
-//     }
-//     if (!form.role) {
-//       e.role = "Role is required.";
-//     }
-//     if (!form.department) {
-//       e.department = "Department is required.";
-//     }
-//     if (!form.designation.trim()) {
-//       e.designation = "Designation is required.";
-//     }
-
-//     setErrors(e);
-//     return Object.keys(e).length === 0;
-//   };
-
-//   const [submitting, setSubmitting] = useState(false);
-
-//   const submit = async (ev: React.FormEvent) => {
-//     ev.preventDefault();
-
-//     // 1. Run local form validations
-//     if (!validate()) return;
-
-//     setSubmitting(true);
-//     setErrors((e) => ({ ...e, form: undefined }));
-
-    
-//     const payload = {
-//       employeeId: form.employeeId.trim().toUpperCase(),
-//       firstName: form.firstName.trim(),
-//       lastName: form.lastName.trim(),
-//       email: form.email.trim().toLowerCase(),
-//       password: form.password,
-//       phone: form.phone.trim(),
-//       role: form.role,
-//       department: form.department,
-//       designation: form.designation.trim(),
-//       profileImage: form.profileImage || "/imageUploads/Sana-Dark-Royal-Background_1875X2500.webp",
-//       status: "Active",
-//     };
-
-//     try {
-      
-//       const res = await fetchWithAuth("/api/regemployee", {
-//         method: "POST",
-//         body: JSON.stringify(payload),
-//       });
-
-//       const data = await res.json();
-
-//       if (!res.ok) {
-//         throw new Error(data.message || data.error || "Failed to create employee.");
-//       }
-
-     
-//       onAdded(data.employee || data.data || payload);
-//       onClose();
-//     } catch (err: any) {
-//       console.error("Registration error:", err);
-//       setErrors((prev) => ({
-//         ...prev,
-//         form: err.message || "Network error. Please try again.",
-//       }));
-//     } finally {
-//       setSubmitting(false);
-//     }
-//   };
-//   const err = (key: keyof FormErrors) =>
-//     errors[key] ? <span className={styles.fieldError}>{errors[key]}</span> : null;
-//   const cls = (key: keyof FormErrors) => (errors[key] ? styles.invalid : undefined);
-
-
-
-
-//   return (
-//     <div className={styles.overlay} onMouseDown={onClose}>
-//       <form
-//         className={styles.modal}
-//         onMouseDown={(e) => e.stopPropagation()}
-//         onSubmit={submit}
-//         noValidate
-//         aria-labelledby="add-member-title"
-//       >
-//         <div className={styles.modalHead}>
-//           <div>
-//             <h2 id="add-member-title">Add New Member</h2>
-//             <p>Fill in the required employee schema details.</p>
-//           </div>
-//           <button type="button" onClick={onClose} aria-label="Close">
-//             <X size={18} />
-//           </button>
-//         </div>
-
-//         <div className={styles.modalBody}>
-//           {/* Profile Photo */}
-//           <div className={`${styles.full} ${styles.photoRow}`}>
-//             <button
-//               type="button"
-//               className={styles.photoPick}
-//               onClick={() => fileRef.current?.click()}
-//               aria-label="Upload photo"
-//             >
-//               {form.profileImage ? (
-//                 <img
-//                   src={form.profileImage}
-//                   alt="Avatar Preview"
-//                   style={{ width: 76, height: 76, borderRadius: "50%", objectFit: "cover" }}
-//                 />
-//               ) : (
-//                 <div style={{ width: 76, height: 76, borderRadius: "50%", background: "#ddd" }} />
-//               )}
-//               <span className={styles.photoBadge}>
-//                 <Camera size={14} />
-//               </span>
-//             </button>
-//             <div className={styles.photoInfo}>
-//               <strong>
-//                 {form.firstName || form.lastName
-//                   ? `${form.firstName} ${form.lastName}`.trim()
-//                   : "New Member"}
-//               </strong>
-//               <span>{form.designation || "Designation"}</span>
-//               <span className={styles.muted}>{form.department}</span>
-//               <div className={styles.photoActions}>
-//                 <button
-//                   type="button"
-//                   className={styles.linkBtn}
-//                   onClick={() => fileRef.current?.click()}
-//                   disabled={photoBusy}
-//                 >
-//                   {photoBusy ? "Processing…" : form.profileImage ? "Change photo" : "Upload photo"}
-//                 </button>
-//                 {form.profileImage && (
-//                   <button
-//                     type="button"
-//                     className={`${styles.linkBtn} ${styles.linkMuted}`}
-//                     onClick={() => set("profileImage", "")}
-//                   >
-//                     Remove
-//                   </button>
-//                 )}
-//               </div>
-//               {err("profileImage")}
-//             </div>
-//             <input
-//               ref={fileRef}
-//               type="file"
-//               accept="image/*"
-//               hidden
-//               onChange={(e) => pickPhoto(e.target.files?.[0])}
-//             />
-//           </div>
-
-//           <h3 className={styles.full}>Identity & Credentials</h3>
-//           <label>
-//             <span>Employee ID <b>*</b></span>
-//             <input
-//               ref={firstFieldRef}
-//               className={cls("employeeId")}
-//               value={form.employeeId}
-//               onChange={(e) => set("employeeId", e.target.value.toUpperCase())}
-//               placeholder="e.g. EMP001"
-//             />
-//             {err("employeeId")}
-//           </label>
-
-//           <label>
-//             <span>Password <b>*</b></span>
-//             <input
-//               type="password"
-//               className={cls("password")}
-//               value={form.password}
-//               onChange={(e) => set("password", e.target.value)}
-//               placeholder="Min. 6 characters"
-//             />
-//             {err("password")}
-//           </label>
-
-//           <label>
-//             <span>First Name <b>*</b></span>
-//             <input
-//               className={cls("firstName")}
-//               value={form.firstName}
-//               onChange={(e) => set("firstName", e.target.value)}
-//               placeholder="e.g. Riya"
-//             />
-//             {err("firstName")}
-//           </label>
-
-//           <label>
-//             <span>Last Name <b>*</b></span>
-//             <input
-//               className={cls("lastName")}
-//               value={form.lastName}
-//               onChange={(e) => set("lastName", e.target.value)}
-//               placeholder="e.g. Sen"
-//             />
-//             {err("lastName")}
-//           </label>
-
-//           <h3 className={styles.full}>Contact Details</h3>
-//           <label>
-//             <span>Work Email <b>*</b></span>
-//             <input
-//               type="email"
-//               className={cls("email")}
-//               value={form.email}
-//               onChange={(e) => set("email", e.target.value)}
-//               placeholder="name@company.com"
-//             />
-//             {err("email")}
-//           </label>
-
-//           <label>
-//             <span>Phone</span>
-//             <input
-//               type="tel"
-//               className={cls("phone")}
-//               value={form.phone}
-//               onChange={(e) => set("phone", e.target.value)}
-//               placeholder="+91 9876543210"
-//             />
-//             {err("phone")}
-//           </label>
-
-//           <h3 className={styles.full}>Role & Assignment</h3>
-//           <label>
-//             <span>Role <b>*</b></span>
-//             <select
-//               className={cls("role")}
-//               value={form.role}
-//               onChange={(e) => set("role", e.target.value)}
-//             >
-//               {ROLES.map((r) => (
-//                 <option key={r} value={r}>
-//                   {r}
-//                 </option>
-//               ))}
-//             </select>
-//             {err("role")}
-//           </label>
-
-//           <label>
-//             <span>Department <b>*</b></span>
-//             <select
-//               className={cls("department")}
-//               value={form.department}
-//               onChange={(e) => set("department", e.target.value)}
-//             >
-//               {DEPARTMENTS.map((d) => (
-//                 <option key={d} value={d}>
-//                   {d}
-//                 </option>
-//               ))}
-//             </select>
-//             {err("department")}
-//           </label>
-
-//           <label className={styles.full}>
-//             <span>Designation <b>*</b></span>
-//             <input
-//               className={cls("designation")}
-//               value={form.designation}
-//               onChange={(e) => set("designation", e.target.value)}
-//               placeholder="e.g. Senior Frontend Developer"
-//             />
-//             {err("designation")}
-//           </label>
-
-//           {errors.form && <p className={`${styles.full} ${styles.formError}`}>{errors.form}</p>}
-//         </div>
-
-//         <div className={styles.modalActions}>
-//           <button type="button" className={styles.ghostBtn} onClick={onClose}>
-//             Cancel
-//           </button>
-//           <button type="submit" className={styles.primaryBtn} disabled={photoBusy}>
-//             <Plus size={17} /> Add New Member
-//           </button>
-//         </div>
-//       </form>
-//     </div>
-//   );
-// }
 
 function AddMemberModal({
   departments,
@@ -1219,6 +853,41 @@ export default function TeamPage() {
   const isMobile = useIsMobile();
   const listRef = useRef<HTMLDivElement>(null);
 
+
+  const searchParams = useSearchParams();
+const targetId = searchParams.get("reset");
+const paramsKey = searchParams.toString();
+const handledKey = useRef("");
+const [highlightId, setHighlightId] = useState<string | null>(null);
+
+useEffect(() => {
+  if (!targetId) return;
+  // wait until the real employee list has loaded and contains this person
+  if (!team.some((m) => m.id === targetId)) return;
+  // run once per click
+  if (handledKey.current === paramsKey) return;
+  handledKey.current = paramsKey;
+
+  // make sure no filter hides the card
+  setQuery("");
+  setDepartment("");
+  setDesignation("");
+  setStatus("");
+  setHighlightId(targetId);
+
+  const scrollT = window.setTimeout(() => {
+    document
+      .getElementById(`emp-${targetId}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 200);
+  const clearT = window.setTimeout(() => setHighlightId(null), 6000);
+
+  return () => {
+    window.clearTimeout(scrollT);
+    window.clearTimeout(clearT);
+  };
+}, [targetId, paramsKey, team]);
+
 const toPhotoUrl = (p?: string) => {
   if (!p) return "";
   let clean = p.replace(/\\/g, "/");
@@ -1239,6 +908,11 @@ const toPhotoUrl = (p?: string) => {
       // console.log("fetched", result);
 
       const members = result.data.map((emp: any) => ({
+
+         _id: emp._id,
+         
+         resetRequested: emp.resetRequested ?? false,
+
         id: emp.employeeId,
 
         name: `${emp.firstName} ${emp.lastName}`,
@@ -1419,7 +1093,52 @@ const toPhotoUrl = (p?: string) => {
     </>
   );
 
+
+const [tempPw, setTempPw] = useState<{ name: string; id: string; password: string } | null>(null);
+
+const handleReset = async (member: TeamMember) => {
+  if (!member._id) {
+    setToast({ text: "Employee record id is missing." });
+    return;
+  }
+  if (!confirm(`Reset password for ${member.name}?`)) return;
+
+  try {
+    // Use the same base path your emprouter is mounted on
+    const res = await fetchWithAuth(`/api/regemployee/${member._id}/reset-password`, {
+      method: "POST",
+    });
+    const result = await res.json().catch(() => ({}));
+
+    if (!res.ok || !result.success) {
+      setToast({ text: result.message || "Password reset failed." });
+      return;
+    }
+
+    setTempPw({ name: member.name, id: member.id, password: result.tempPassword });
+    setRefreshCounter((c) => c + 1); // clears the "requested" flag
+  } catch {
+    setToast({ text: "Network error. Please try again." });
+  }
+};
+
+
+const [myRole, setMyRole] = useState("");
+
+useEffect(() => {
+  fetchWithAuth("/api/regemployee/me")
+    .then((r) => r.json())
+    .then((r) => r.success && setMyRole(r.data.role))
+    .catch(() => {});
+}, []);
+
+const canReset = ["Super Admin", "Admin", "Hr"].includes(myRole);
+
+
+
   return (
+
+     <Suspense fallback={null}>
     <div className={styles.page}>
       {/* Header */}
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
@@ -1515,6 +1234,11 @@ const toPhotoUrl = (p?: string) => {
             onMenuToggle={() => setMenuFor((cur) => (cur === m.id ? null : m.id))}
             onLeaveToggle={() => toggleLeave(m)}
             onRemove={() => askRemove(m)}
+            handleReset={handleReset}
+            canReset={canReset}
+
+             
+  highlight={highlightId === m.id}
           />
         ))}
       </div>
@@ -1589,6 +1313,54 @@ const toPhotoUrl = (p?: string) => {
           )}
         </div>
       )}
+
+      {tempPw && <TempPasswordModal data={tempPw} onClose={() => setTempPw(null)} />}
+    </div>
+    </Suspense>
+  );
+}
+
+
+
+function TempPasswordModal({
+  data,
+  onClose,
+}: {
+  data: { name: string; id: string; password: string };
+  onClose: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(data.password);
+      setCopied(true);
+    } catch {
+      /* clipboard needs HTTPS; user can still select the text */
+    }
+  };
+
+  return (
+    <div className={styles.overlay} onMouseDown={onClose}>
+      <div className={styles.confirm} role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()}>
+        <h2>Temporary password</h2>
+        <p>{data.name} ({data.id})</p>
+        <code
+          style={{
+            display: "block", fontSize: 22, letterSpacing: 2, padding: 12,
+            background: "#f1f5f9", borderRadius: 8, userSelect: "all", textAlign: "center",
+          }}
+        >
+          {data.password}
+        </code>
+        <p>This is shown only once. Share it with the employee. They must change it at first login.</p>
+        <div className={styles.confirmActions}>
+          <button type="button" className={styles.ghostBtn} onClick={copy}>
+            {copied ? "Copied" : "Copy"}
+          </button>
+          <button type="button" className={styles.primaryBtn} onClick={onClose}>Done</button>
+        </div>
+      </div>
     </div>
   );
 }

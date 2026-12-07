@@ -7,6 +7,7 @@ import { fetchWithAuth } from "../../../../../lib/fetchWithAuth";
 import { AuthProvider, useAuth  } from "../../context/AuthContext";
 import { constrainedMemory } from "process";
 import { getInitials } from "@/app/data/clientDetailsData";
+import ResetRequestBell from "../../dashboard/Attendance/components/ResetRequestBell";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -73,6 +74,7 @@ export default function DashboardLayout({ children, role }: DashboardLayoutProps
 
      const {user, loading} = useAuth();
 
+   //  console.log("user in dashboard layout ----------->", user, "or", role);
 
   return (
      <AuthProvider>
@@ -109,10 +111,15 @@ export default function DashboardLayout({ children, role }: DashboardLayoutProps
             />
           </div>
 
+          
+
+            
+            
+                     
           {/* Right Section: Notification & Admin Dropdown */}
           <div className="navbar-right">
             {/* Notification Icon */}
-            <button className="notification-btn" aria-label="Notifications">
+            {/* <button className="notification-btn" aria-label="Notifications">
               <svg
                 width="20"
                 height="20"
@@ -127,7 +134,9 @@ export default function DashboardLayout({ children, role }: DashboardLayoutProps
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
               </svg>
               <span className="notification-badge" />
-            </button>
+            </button> */}
+
+              <ResetRequestBell role={role} /> 
 
             {/* Profile Dropdown */}
             <div className="profile-wrapper" ref={dropdownRef}>

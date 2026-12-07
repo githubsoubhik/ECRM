@@ -91,6 +91,7 @@ const AttendanceDetails: React.FC<Props> = ({ record, onClose }) => {
                 <p className={styles.detailValue}>{(record as AttendanceRecord).checkIn || '-'}</p>
               </div>
 
+
               <div className={styles.detailItem}>
                 <div className={styles.detailLabel}>
                   <Clock size={16} />

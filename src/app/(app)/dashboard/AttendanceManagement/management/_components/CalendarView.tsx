@@ -2,7 +2,7 @@
 
 // Calendar View: month / week / day calendar with coloured status dots.
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   CalendarCheck2,
@@ -39,6 +39,40 @@ import { useAtt, type Member } from "./context";
 import { LegendRow } from "./Sidebar";
 import { Avatar, Donut, Dot, MonthPicker, PageHeader, RowMenu, SearchBox, SelectBox, StatCard, StatusPill, Tabs, cx, shortDept } from "./ui";
 import styles from "../attendance.module.css";
+import { apiAllAttendanceMonth } from "@/app/data/attendanceApi";
+
+
+
+
+interface ApiAttendanceRecord {
+  _id: string;
+  employeeId: string;
+  name?: string;
+  department?: string;
+  designation?: string;
+  employmentType?: string;
+  photoUrl?: string;
+  dateKey: string;
+  status: string;
+  checkIn?: string | null;
+  checkOut?: string | null;
+  workMinutes?: number;
+  breakMinutes?: number;
+  breaks?: {
+    start: string;
+    end?: string | null;
+  }[];
+  source?: string;
+}
+
+interface ApiResponse {
+  success: boolean;
+  total?: number;
+  count?: number;
+  data: ApiAttendanceRecord[];
+}
+
+
 
 type Mode = "month" | "week" | "day";
 
@@ -53,30 +87,218 @@ const CELL_ORDER: [AttStatus, keyof DaySummary][] = [
 
 const STATUS_OPTIONS = EDITABLE_STATUSES.map((s) => ({ value: s, label: STATUS_META[s].label }));
 
+
+
+const normalizeApiStatus = (status?: string): AttStatus | "" => {
+  const normalized = String(status || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, "-");
+
+  const allowed: AttStatus[] = [
+    "present",
+    "late",
+    "absent",
+    "leave",
+    "half-day",
+    "weekly-off",
+    "holiday",
+  ];
+
+  return allowed.includes(normalized as AttStatus)
+    ? (normalized as AttStatus)
+    : "";
+};
+
 export default function CalendarView() {
-  const {
-    employees,
-    date,
-    setDate,
-    year,
-    month,
-    setMonth,
-    ctx,
-    filters,
-    setFilters,
-    applyFilters,
-    departments,
-    isMobile,
-    openMark,
-    openProfile,
-    setView,
-    quickMark,
-  } = useAtt();
+ const {
+  date,
+  setDate,
+  year,
+  month,
+  setMonth,
+  ctx,
+  filters,
+  setFilters,
+  applyFilters,
+  isMobile,
+  openMark,
+  openProfile,
+  setView,
+  quickMark,
+} = useAtt();
   const [mode, setMode] = useState<Mode>("month");
   const [listQuery, setListQuery] = useState("");
 
   // Counts in the calendar follow the department / type / search filters.
-  const scoped = useMemo(() => applyFilters(employees, { ...filters, status: "" }), [employees, filters, applyFilters]);
+  
+
+
+  const goToday = () => {
+    const t = fromKey(ctx.today);
+    setMonth(t.getFullYear(), t.getMonth());
+    setDate(ctx.today);
+  };
+
+  const moveMonth = (n: number) => {
+    const d = new Date(year, month + n, 1);
+    if (d <= fromKey(ctx.today)) setMonth(d.getFullYear(), d.getMonth());
+  };
+  const move = (n: number) => {
+    if (mode === "month") return moveMonth(n);
+    const next = addDays(date, mode === "week" ? n * 7 : n);
+    setDate(next > ctx.today ? ctx.today : next);
+  };
+
+
+  const [apiRecords, setApiRecords] = useState<ApiAttendanceRecord[]>([]);
+const [loading, setLoading] = useState(false);
+const [fetchError, setFetchError] = useState("");
+
+const selectedMonth =
+  `${year}-${String(month + 1).padStart(2, "0")}`;
+
+// Fetch all pages for the selected month
+const fetchMonthlyData = useCallback(async () => {
+  try {
+    setLoading(true);
+    setFetchError("");
+
+    let allRecords: ApiAttendanceRecord[] = [];
+    let page = 1;
+    let total = 0;
+
+    do {
+      const response = await apiAllAttendanceMonth(
+        selectedMonth,
+        page,
+        100
+      ) as ApiResponse;
+
+      if (!response.success) {
+        throw new Error("Unable to fetch monthly attendance");
+      }
+
+      const pageRecords = response.data || [];
+
+      allRecords = [...allRecords, ...pageRecords];
+
+      total = response.total ?? response.count ?? allRecords.length;
+
+      if (pageRecords.length === 0) break;
+
+      page++;
+    } while (allRecords.length < total);
+
+    setApiRecords(allRecords);
+
+  } catch (error) {
+    setApiRecords([]);
+
+    setFetchError(
+      error instanceof Error
+        ? error.message
+        : "Unable to fetch monthly attendance"
+    );
+  } finally {
+    setLoading(false);
+  }
+}, [selectedMonth]);
+
+
+
+useEffect(() => {
+  let active = true;
+
+  const load = async () => {
+    try {
+      setLoading(true);
+      setFetchError("");
+
+      await fetchMonthlyData();
+    } finally {
+      if (!active) return;
+    }
+  };
+
+  load();
+
+  return () => {
+    active = false;
+  };
+}, [fetchMonthlyData]);
+
+
+const employees = useMemo(() => {
+  const days = daysInMonth(year, month);
+
+  const map = new Map<string, any>();
+
+  for (const record of apiRecords) {
+    const id = record.employeeId;
+
+    if (!id) continue;
+
+    if (!map.has(id)) {
+      map.set(id, {
+        id,
+        name: record.name || id,
+        department: record.department || "",
+        designation: record.designation || "",
+        employmentType: record.employmentType || "",
+        photoUrl: record.photoUrl || "",
+
+        records: Array.from({ length: days }, (_, index) => ({
+          employeeId: id,
+          dateKey: `${selectedMonth}-${String(index + 1).padStart(2, "0")}`,
+          status: "",
+          checkIn: null,
+          checkOut: null,
+          workMinutes: 0,
+          breakMinutes: 0,
+          breaks: [],
+          source: "",
+        })),
+      });
+    }
+
+    const employee = map.get(id);
+
+    // Get the day number from YYYY-MM-DD
+    const dayIndex = Number(record.dateKey.slice(8, 10)) - 1;
+
+    if (dayIndex < 0 || dayIndex >= days) continue;
+
+    employee.records[dayIndex] = {
+      ...record,
+      employeeId: id,
+      status: normalizeApiStatus(record.status),
+      checkIn: record.checkIn || null,
+      checkOut: record.checkOut || null,
+      workMinutes: record.workMinutes ?? 0,
+      breakMinutes: record.breakMinutes ?? 0,
+      breaks: record.breaks || [],
+    };
+  }
+
+  return Array.from(map.values()) as Member[];
+}, [apiRecords, year, month, selectedMonth]);
+
+
+const departments = useMemo(
+  () => [
+    ...new Set(
+      employees
+        .map((employee) => employee.department)
+        .filter(Boolean)
+    ),
+  ],
+  [employees]
+);
+
+const scoped = useMemo(() => applyFilters(employees, { ...filters, status: "" }), [employees, filters, applyFilters]);
+
+
   // Status counts for one day (a few dozen small calculations per render — no cache needed).
   const summaryFor = useCallback((key: string): DaySummary => summarize(recordsForDay(scoped, key, ctx)), [scoped, ctx]);
 
@@ -94,22 +316,6 @@ export default function CalendarView() {
       return !q || [e.name, e.department, e.id].some((v) => v.toLowerCase().includes(q));
     });
   }, [scoped, selRecords, listQuery, filters.status]);
-
-  const goToday = () => {
-    const t = fromKey(ctx.today);
-    setMonth(t.getFullYear(), t.getMonth());
-    setDate(ctx.today);
-  };
-
-  const moveMonth = (n: number) => {
-    const d = new Date(year, month + n, 1);
-    if (d <= fromKey(ctx.today)) setMonth(d.getFullYear(), d.getMonth());
-  };
-  const move = (n: number) => {
-    if (mode === "month") return moveMonth(n);
-    const next = addDays(date, mode === "week" ? n * 7 : n);
-    setDate(next > ctx.today ? ctx.today : next);
-  };
 
   /* ---------------- Stats ---------------- */
   const stats = (

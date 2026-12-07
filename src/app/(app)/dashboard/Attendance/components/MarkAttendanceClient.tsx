@@ -64,6 +64,7 @@ import {
 import { useAuth } from '@/app/(app)/context/AuthContext';
 
 import { useAttendance } from '@/app/customHook/useAttendance';
+import { Avatar } from '../../AnnouncementManagement/_components/ui';
 
 
  
@@ -1003,8 +1004,19 @@ if (error) {
                               {m.label}
                             </span>
                           </td>
-                          <td className={styles.historyFile}>{e.photoFile ?? '—'}</td>
-                          <td>{e.confidence ? `${e.confidence}%` : '—'}</td>
+                          {/* <td className={styles.historyFile}>{e.photoFile ?? '—'}</td> */}
+                          {/* <Avatar name={e.employeeName} photoUrl={e.photoFile ?? undefined}  size={4} style={{ marginLeft: '0.5rem' }} /> */}
+                          {/* <img
+                            src={e.photoFile ? e.photoFile : '/images/no-photo.png'}
+                            alt={e.photoFile ? `Photo for ${e.employeeName}` : 'No photo available'}
+                            className={styles.historyPhoto}
+                            style={{ width: '50px', height: '50px', borderRadius: '50%' }}
+                          />   */}
+
+                        <td>
+                           <Avatar name={e.employeeName} photoUrl={e.photoFile ?? undefined} size={50}  />
+                         </td>
+                         <td>{e.confidence ? `${e.confidence}%` : '—'}</td>
                           {/* {DEV && (
                             <td>
                               <button

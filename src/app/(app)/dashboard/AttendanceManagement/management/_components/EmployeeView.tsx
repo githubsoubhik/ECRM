@@ -140,6 +140,8 @@ export default function EmployeeView() {
   const added = employees.filter((e) => isAddedEmployee(e.id)).length;
   const when = isToday ? "Today" : "";
 
+
+
   const stats = (
     <section className={cx(styles.stats, isMobile ? styles.stats4 : styles.stats5)}>
       <StatCard

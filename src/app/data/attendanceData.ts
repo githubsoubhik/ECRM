@@ -111,10 +111,21 @@ export const MONTHS = ["January", "February", "March", "April", "May", "June", "
 export const MONTHS_SHORT = MONTHS.map((m) => m.slice(0, 3));
 export const WEEKDAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export const toMinutes = (hhmm: string) => {
+
+export const toMinutes = (hhmm?: string | null): number => {
+  if (!hhmm || typeof hhmm !== "string") {
+    return 0;
+  }
+
   const [h, m] = hhmm.split(":").map(Number);
+
+  if (!Number.isFinite(h) || !Number.isFinite(m)) {
+    return 0;
+  }
+
   return h * 60 + m;
 };
+
 
 export const fromMinutes = (mins: number) => `${pad(Math.floor(mins / 60) % 24)}:${pad(mins % 60)}`;
 

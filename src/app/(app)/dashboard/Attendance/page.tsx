@@ -116,10 +116,15 @@ const {
 
 
 
+
+
 const attendanceData = useMemo(
   () => records.map(toRow).sort((a, b) => b.dateKey.localeCompare(a.dateKey)),
+
   [records]
 );
+
+//console.log("records--------------history---->", attendanceData);
 
    // date picker handler
 
@@ -147,50 +152,109 @@ const datePickerHandler = (value: Dayjs | null) => {
     return months[monthIndex];
   };
 
-  const calendarDays = useMemo(() => {
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
+  // const calendarDays = useMemo(() => {
+  //   const year = currentDate.getFullYear();
+  //   const month = currentDate.getMonth();
 
-    const days: CalendarDay[] = [];
-    const firstDay = new Date(year, month, 1).getDay();
-    const totalDays = new Date(year, month + 1, 0).getDate();
-    const prevMonthDays = new Date(year, month, 0).getDate();
+  //   const days: CalendarDay[] = [];
+  //   const firstDay = new Date(year, month, 1).getDay();
+  //   const totalDays = new Date(year, month + 1, 0).getDate();
+  //   const prevMonthDays = new Date(year, month, 0).getDate();
 
-    // Previous month filler days
-    for (let i = firstDay - 1; i >= 0; i--) {
-      days.push({
-        date: prevMonthDays - i,
-        isCurrentMonth: false,
-        status: 'none',
-        fullDateStr: ''
-      });
-    }
+  //   // Previous month filler days
+  //   for (let i = firstDay - 1; i >= 0; i--) {
+  //     days.push({
+  //       date: prevMonthDays - i,
+  //       isCurrentMonth: false,
+  //       status: 'none',
+  //       fullDateStr: ''
+  //     });
+  //   }
 
-    // Current month days matched against attendanceData
-    for (let i = 1; i <= totalDays; i++) {
-      const dateStr = `${i} ${getMonthName(month).substring(0, 3)} ${year}`;
-      const record = attendanceData.find((r) => r.date === dateStr);
-      days.push({
-        date: i,
-        isCurrentMonth: true,
-        status: record?.status || 'none',
-        fullDateStr: dateStr
-      });
-    }
+  //   // Current month days matched against attendanceData
+  //   for (let i = 1; i <= totalDays; i++) {
+  //     const dateStr = `${i} ${getMonthName(month).substring(0, 3)} ${year}`;
+  //     const record = attendanceData.find((r) => r.date === dateStr);
+  //     days.push({
+  //       date: i,
+  //       isCurrentMonth: true,
+  //       status: record?.status || 'none',
+  //       fullDateStr: dateStr
+  //     });
+  //   }
 
-    // Next month filler days
-    const nextDaysNeeded = 42 - days.length;
-    for (let i = 1; i <= nextDaysNeeded; i++) {
-      days.push({
-        date: i,
-        isCurrentMonth: false,
-        status: 'none',
-        fullDateStr: ''
-      });
-    }
+  //   // Next month filler days
+  //   const nextDaysNeeded = 42 - days.length;
+  //   for (let i = 1; i <= nextDaysNeeded; i++) {
+  //     days.push({
+  //       date: i,
+  //       isCurrentMonth: false,
+  //       status: 'none',
+  //       fullDateStr: ''
+  //     });
+  //   }
 
-    return days;
-  }, [currentDate, attendanceData]);
+  //   return days;
+  // }, [currentDate, attendanceData]);
+
+
+
+const calendarDays = useMemo(() => {
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+
+  const days: CalendarDay[] = [];
+
+  // Map actual API attendance records by date
+  const attendanceByDate = new Map(
+    attendanceData.map((record) => [
+      record.dateKey,
+      record.status,
+    ])
+  );
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const totalDays = new Date(year, month + 1, 0).getDate();
+  const prevMonthDays = new Date(year, month, 0).getDate();
+
+  // Previous month
+  for (let i = firstDay - 1; i >= 0; i--) {
+    days.push({
+      date: prevMonthDays - i,
+      isCurrentMonth: false,
+      status: 'none',
+      fullDateStr: '',
+    });
+  }
+
+  // Current month - API attendance data
+  for (let i = 1; i <= totalDays; i++) {
+    const dateKey =
+      `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+
+    days.push({
+      date: i,
+      isCurrentMonth: true,
+      status: attendanceByDate.get(dateKey) || 'none',
+      fullDateStr: dateKey,
+    });
+  }
+
+  // Next month
+  const nextDaysNeeded = 42 - days.length;
+
+  for (let i = 1; i <= nextDaysNeeded; i++) {
+    days.push({
+      date: i,
+      isCurrentMonth: false,
+      status: 'none',
+      fullDateStr: '',
+    });
+  }
+
+  return days;
+}, [currentDate, attendanceData]);
+
 
   const [currentTime, setCurrentTime] = useState('00:00:00 AM');
 
@@ -252,7 +316,12 @@ const datePickerHandler = (value: Dayjs | null) => {
         </div>
         <div className={styles.daysGrid}>
           {calendarDays.map((day, idx) => {
-            const isToday = day.date === 3 && day.isCurrentMonth && currentDate.getMonth() === 8;
+            const todayKey = new Date().toLocaleDateString('en-CA', {
+            timeZone: 'Asia/Kolkata',
+          });
+
+          const isToday = day.isCurrentMonth &&
+            day.fullDateStr === todayKey;
             return (
               <div
                 key={idx}
@@ -720,6 +789,7 @@ const go = (action: string) => router.push(`/dashboard/Attendance/mark?action=${
                       <td>{record.date}</td>
                       <td>{record.day}</td>
                       <td>{record.checkIn}</td>
+                     
                       <td>{record.checkOut}</td>
                       <td>{record.workHours}</td>
                       <td>

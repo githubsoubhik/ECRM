@@ -66,6 +66,21 @@ interface DailyViewProps {
 }
 
 
+export type AttendanceReportRow = {
+  employeeId: string;
+  name?: string;
+  department?: string;
+  designation?: string;
+  dateKey: string;
+  checkIn?: string | null;
+  checkOut?: string | null;
+  status?: string;
+  breaks?: string;
+  breakMinutes?: number;
+  workMinutes?: number;
+};
+
+
 
 
 
@@ -199,6 +214,12 @@ export default function DailyView({
   refetch,
 }: DailyViewProps) {
   const { employees, date, setDate: updateDate, ctx, filters, setFilters, isMobile, departments, openMark, openProfile } = useAtt();
+
+      
+  const [directory, setDirectory] = useState<EmployeeDirectory | null>(null);
+  const [directoryError, setDirectoryError] = useState("");
+  
+
   const [office, setOffice] = useState("");
   const [showMore, setShowMore] = useState(false);
   const [picked, setPicked] = useState<{ date: string; ids: Set<string> }>({ date, ids: new Set() });
@@ -210,23 +231,118 @@ export default function DailyView({
     }));
   };
 
-  const employeeById = useMemo(
-    () => new Map(employees.map((employee) => [normalizeEmployeeId(employee.id), employee])),
-    [employees],
-  );
-  const records = useMemo(() => dailyAttendance.map((record) => {
-    const employee = employeeById.get(normalizeEmployeeId(record.employeeId));
-    return {
-      id: employee?.id ?? record.employeeId,
-      name: employee?.name ?? record.employeeId,
-      designation: employee?.designation,
-      photoUrl: employee?.photoUrl,
-      department: record.department || employee?.department || "",
-      employee,
-      record,
-      status: normalizeStatus(record.status),
-    };
-  }), [dailyAttendance, employeeById]);
+
+const directoryById = useMemo(
+  () =>
+    new Map(
+      (directory?.data ?? []).map((employee) => [
+        normalizeEmployeeId(employee.employeeId),
+        employee,
+      ])
+    ),
+  [directory]
+);
+
+
+  // const employeeById = useMemo(
+  //   () => new Map(employees.map((employee) => [normalizeEmployeeId(employee.id), employee])),
+  //   [employees],
+  // );
+  // const records = useMemo(() => dailyAttendance.map((record) => {
+  //   const employee = employeeById.get(normalizeEmployeeId(record.employeeId));
+  //   return {
+  //     id: employee?.id ?? record.employeeId,
+  //     name: employee?.name ?? record.employeeId,
+  //     designation: employee?.designation,
+  //     photoUrl: employee?.photoUrl,
+  //     department: record.department || employee?.department || "",
+  //     employee,
+  //     record,
+  //     status: normalizeStatus(record.status),
+  //   };
+  // }), [dailyAttendance, employeeById]);
+
+  
+
+
+
+
+const employeeById = useMemo(
+  () =>
+    new Map(
+      employees.map((employee) => [
+        normalizeEmployeeId(employee.id),
+        employee,
+      ])
+    ),
+  [employees]
+);
+
+
+
+
+const records = useMemo(
+  () =>
+    dailyAttendance.map((record) => {
+
+      console.log("record....................", record);
+
+      const normalizedId = normalizeEmployeeId(record.employeeId);
+
+      const employee = employeeById.get(normalizedId);
+      const directoryEmployee = directoryById.get(normalizedId);
+
+      const directoryName = [
+        directoryEmployee?.firstName,
+        directoryEmployee?.lastName,
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      return {
+  id: employee?.id ?? record.employeeId,
+  name: employee?.name || directoryName || record.employeeId,
+  designation: employee?.designation,
+
+  // Permanent employee profile image
+  profileImage:
+    directoryEmployee?.profileImage ||
+    employee?.photoUrl ||
+    undefined,
+
+  // Today's captured attendance image
+  attendanceImage:
+    record?.checkInPhoto || undefined,
+
+  department: record.department || employee?.department || "",
+  employee,
+  record,
+  status: normalizeStatus(record.status),
+};
+    }),
+  [dailyAttendance, employeeById, directoryById]
+);
+
+
+const attendanceReportData = useMemo(
+  () =>
+    records.map((row) => ({
+      employeeId: row.record.employeeId,
+      name: row.name,
+      department: row.department || "",
+      designation: row.designation || "",
+      dateKey: date,
+      checkIn: row.record.checkIn || null,
+      checkOut: row.record.checkOut || null,
+      status: row.record.status || "-",
+      breaks: formatBreaks(row.record.breaks),
+      //breakMinutes: row.record.breakMinutes ?? 0,
+      workMinutes: row.record.workMinutes ?? 0,
+      dayProfileImage: row.record.checkInPhoto || null, 
+
+    })),
+  [records, date]
+);
 
   // const s = {
   //   total: employees.length || records.length,
@@ -271,10 +387,7 @@ export default function DailyView({
 
 
 
-    
-  const [directory, setDirectory] = useState<EmployeeDirectory | null>(null);
-  const [directoryError, setDirectoryError] = useState("");
-  
+
   useEffect(() => {
     const controller = new AbortController();
   
@@ -313,7 +426,8 @@ export default function DailyView({
   const toatalEmployees = directory?.data?.length ?? 0;
 
 
-  
+// directoryById is a memoized Map that allows quick lookup of employee details by their normalized employee ID. 
+
 
 
      
@@ -574,11 +688,12 @@ const s = useMemo(() => {
                       <th>Employee</th>
                       <th>Department</th>
                       <th>Check In</th>
+                      <th>Check In Image</th>
                       <th>Check Out</th>
                       <th>Breaks</th>
                       <th>Work Hours</th>
                       <th>Status</th>
-                                            <th className={styles.cActions}>Actions</th>
+                      <th className={styles.cActions}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -591,7 +706,8 @@ const s = useMemo(() => {
                           <td className={styles.cNum}>{paged.from + i}</td>
                           <td>
                             <button className={styles.person} onClick={() => openProfile(e.id)} disabled={!e.employee}>
-                              <Avatar name={e.name} photoUrl={e.photoUrl} size={34} />
+                            
+                              <Avatar name={e.name} photoUrl={e.profileImage} size={34} />
                               <span>
                                 <b>{e.name}</b>
                                 <small>{e.designation}</small>
@@ -600,6 +716,7 @@ const s = useMemo(() => {
                           </td>
                           <td>{e.department}</td>
                           <td>{formatAttendanceTime(e.record.checkIn)}</td>
+                          <td>  <Avatar name={e.name} photoUrl={e.attendanceImage} size={34} /></td>
                           <td>{formatAttendanceTime(e.record.checkOut)}</td>
                           <td>{formatBreaks(e.record.breaks)}</td>
                           <td>{fmtHours(e.record.workMinutes ?? 0)}</td>
@@ -644,7 +761,7 @@ const s = useMemo(() => {
                 return (
                   <div key={e.id} className={styles.mRow}>
                     <button className={styles.mPerson} onClick={() => openProfile(e.id)} disabled={!e.employee}>
-                      <Avatar name={e.name} photoUrl={e.photoUrl} size={42} />
+                      <Avatar name={e.name} photoUrl={e.attendanceImage} size={42} />
                       <span>
                         <b>{e.name}</b>
                         <small>{e.designation}</small>
@@ -686,7 +803,13 @@ const s = useMemo(() => {
           <aside className={styles.aside}>
             <MiniCalendar />
             <StatusLegendCard />
-            <QuickActions variant="daily"    />
+            
+            <QuickActions
+              variant="daily"
+              reportData={attendanceReportData}
+              period={date}
+            />
+
             <PromoCard variant="daily" />
           </aside>
         )}
