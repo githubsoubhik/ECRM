@@ -8,6 +8,9 @@ import { AuthProvider, useAuth  } from "../../context/AuthContext";
 import { constrainedMemory } from "process";
 import { getInitials } from "@/app/data/clientDetailsData";
 import ResetRequestBell from "../../dashboard/Attendance/components/ResetRequestBell";
+import MyProfilemodal from "../../dashboard/Attendance/components/Myprofilemodal";
+import { Drawer } from "@mui/joy";
+import ForcePasswordChangeModal from "../layout/ForcePasswordChangeModal";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -20,7 +23,7 @@ export default function DashboardLayout({ children, role }: DashboardLayoutProps
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-
+   const [openProfileModal, setOpenProfileModal] = useState(false);
 
 
 
@@ -60,6 +63,15 @@ export default function DashboardLayout({ children, role }: DashboardLayoutProps
     router.push("/dashboard/settings");
   };
 
+
+ 
+
+
+  
+
+
+  
+
  // console.log("role.....>", role);
 
 
@@ -79,6 +91,7 @@ export default function DashboardLayout({ children, role }: DashboardLayoutProps
   return (
      <AuthProvider>
     <div className="dashboard-container">
+       <ForcePasswordChangeModal />
       {/* Sidebar */}
       <Sidebar role={role} />
 
@@ -146,7 +159,7 @@ export default function DashboardLayout({ children, role }: DashboardLayoutProps
                 aria-expanded={isDropdownOpen}
               >
                 <div className="avatar">{user?.name.trim().split(/\s+/).map(name => name.charAt(0).toUpperCase())
-  .join('')}</div>
+     .join('')}</div>
                 <div className="profile-info">
                   <strong></strong>
                           
@@ -178,6 +191,23 @@ export default function DashboardLayout({ children, role }: DashboardLayoutProps
                     </svg>
                     Settings
                   </button>
+                  
+
+                 <button
+                    onClick={() => {
+                      setIsDropdownOpen(false);
+                      setOpenProfileModal(true);
+                    }}
+                    className="dropdown-item"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    My Profile
+                  </button>
+
+
                   <button onClick={handleLogout} className="dropdown-item logout-item">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -192,9 +222,27 @@ export default function DashboardLayout({ children, role }: DashboardLayoutProps
           </div>
         </header>
 
+          <Drawer
+            open={openProfileModal}
+            onClose={() => setOpenProfileModal(false)}
+            anchor="right"
+            size="lg"
+            slotProps={{
+              content: {
+                sx: {
+                  transition: "transform 700ms ease-in-out !important",
+                },
+              },
+            }}
+          >
+            <MyProfilemodal onClose={() => setOpenProfileModal(false)} />
+          </Drawer>
+
+
         {/* Page Content */}
         <section className="dashboard-content">{children}</section>
       </main>
+        
     </div>
     </AuthProvider>
   );

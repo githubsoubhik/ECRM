@@ -31,7 +31,14 @@ import {
   Save,
   ShieldCheck,
 } from "lucide-react";
-import { fetchWithAuth } from "../../../../../lib/fetchWithAuth"; // adjust the path
+import { fetchWithAuth } from "../../../../../../lib/fetchWithAuth";
+import { X } from "lucide-react";
+
+
+ interface MyProfilemodalProps {
+  onClose: () => void;
+}
+
 
 // Use the SAME prefix that works for your other calls
 const BASE = "/api/regemployee";
@@ -138,8 +145,8 @@ function Field({
     </FormControl>
   );
 }
-
-function ProfileContent() {
+``
+function ProfileContent({onClose}: MyProfilemodalProps) {
   const [profile, setProfile] = useState<any>(null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -151,6 +158,8 @@ function ProfileContent() {
   const [pw, setPw] = useState({ currentPassword: "", newPassword: "", confirm: "" });
   const [showPw, setShowPw] = useState(false);
   const [pwBusy, setPwBusy] = useState(false);
+
+  console.log("Profile modal open, profile state:", profile);
 
   const fillForm = (p: any) =>
     setForm({
@@ -271,7 +280,10 @@ function ProfileContent() {
 
   return (
     <Box sx={{ width: "100%", minHeight: "100vh", bgcolor: "#f4f6f8", pb: 6 }}>
+            
+
       {/* ---------- Banner ---------- */}
+     
       <Box
         sx={{
           height: { xs: 130, md: 170 },
@@ -279,8 +291,44 @@ function ProfileContent() {
         }}
       />
 
+      {/* Professional floating close button */}
+<IconButton
+  onClick={onClose}
+  aria-label="Close profile"
+  variant="soft"
+  color="neutral"
+  sx={{
+    position: "absolute",
+    top: { xs: 16, md: 24 },
+    right: { xs: 16, md: 28 },
+    zIndex: 10,
+
+    width: 42,
+    height: 42,
+    borderRadius: "50%",
+
+    bgcolor: "rgba(255,255,255,0.95)",
+    color: "#123c33",
+    border: "1px solid rgba(255,255,255,0.7)",
+    boxShadow: "0 4px 14px rgba(0,0,0,0.16)",
+
+    transition: "all 250ms ease",
+
+    "&:hover": {
+      bgcolor: "#123c33",
+      color: "#ffffff",
+      transform: "rotate(90deg)",
+      boxShadow: "0 6px 18px rgba(0,0,0,0.22)",
+    },
+  }}
+>
+  <X size={20} />
+</IconButton>
+
+
       <Box sx={{ px: { xs: 1.5, sm: 3, lg: 5 }, mt: { xs: -9, md: -11 } }}>
         {/* ---------- Top bar: avatar + name + edit button ---------- */}
+             
         <Box
           sx={{
             display: "flex",
@@ -291,6 +339,7 @@ function ProfileContent() {
             mb: 3,
           }}
         >
+              
           <Box sx={{ position: "relative" }}>
             <Avatar
               src={photo || undefined}
@@ -324,8 +373,10 @@ function ProfileContent() {
                 <Camera size={16} />
               </IconButton>
             )}
+                
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
           </Box>
+          
 
           <Box sx={{ flex: 1, minWidth: 0, pb: { sm: 1 } }}>
             <Typography level="h2" sx={{ color: { xs: "#0f172a", sm: "#0f172a" } }}>
@@ -546,10 +597,12 @@ function ProfileContent() {
   );
 }
 
-export default function MyProfilePage() {
+export default function MyProfilemodal(
+ {onClose}: MyProfilemodalProps
+) {
   return (
     <CssVarsProvider>
-      <ProfileContent />
+      <ProfileContent onClose={onClose} />
     </CssVarsProvider>
   );
 }

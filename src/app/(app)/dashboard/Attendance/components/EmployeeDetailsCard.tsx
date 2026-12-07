@@ -6,6 +6,10 @@ import { Calendar, Clock, MapPin } from 'lucide-react';
 import styles from '../mark/mark.module.css';
 import { Employee } from '@/app/data/employeeData';
 import { redirect } from 'next/dist/client/components/navigation';
+import { Drawer } from '@mui/joy';
+
+import MyProfilemodal from './Myprofilemodal';
+
 
 interface Props {
   employee: Employee;
@@ -14,6 +18,10 @@ interface Props {
   dateLabel: string;
   timeLabel?: string;
   onEdit: () => void;
+}
+
+interface MyProfilemodalProps {
+  onClose: () => void;
 }
 
 const initials = (name: string) =>
@@ -48,9 +56,12 @@ export default function EmployeeDetailsCard({
 
   const showImg = Boolean(employee.photoUrl) && !imgFailed;
 
+  const[openProfileModal, setOpenProfileModal] = useState(false);
+
   const editProfile = () => {
-      
-     redirect(`/dashboard/Myprofile`);
+    
+    setOpenProfileModal(true);
+    // redirect(`/dashboard/Myprofile`);
   };
 
   const avatar = (
@@ -157,6 +168,25 @@ export default function EmployeeDetailsCard({
         </li>
       </ul>
 
+      {
+        openProfileModal && (
+          <Drawer 
+           
+           open={openProfileModal}
+           onClose={() => setOpenProfileModal(false)}
+           anchor="right"
+          size="lg"
+          
+          >
+      
+         <MyProfilemodal onClose={() => setOpenProfileModal(false)} />
+         
+
+          </Drawer>
+        )
+      }
+
+     
       {/* Bottom Highlight Location Banner */}
       <div className={styles.locationBox}>
         <div className={styles.locationPinIcon} aria-hidden="true">

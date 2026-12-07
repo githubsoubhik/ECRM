@@ -65,13 +65,7 @@ export default function DashboardPage() {
         {/* Top Header */}
         <header className="dashboard-header">
           <div className="header-left">
-            {/* <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="menu-toggle-btn"
-              aria-label="Toggle navigation menu"
-            >
-              {mobileMenuOpen ? <FiX size={24} /> : <FiMenu size={24} />}
-            </button> */}
+           
             <div>
               <span className="greeting-sub">Good morning,</span>
               <h1 className="user-name">Mr. Priyangshu</h1>
@@ -82,7 +76,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Action Header Buttons */}
-          <div className="header-right">
+          <div className="header-right">  
             <div className="date-pill">
               <FiCalendar style={{ color: "#94a3b8" }} />
               <span>Tue, 8 Sept 2026</span>
