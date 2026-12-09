@@ -265,14 +265,6 @@ const {
     refresh,
   };
 
-  // const closeModal = useCallback(() => setModal(null), []);
-  // const saved = (message: string) => {
-  //   setModal(null);
-  //   refresh();
-  //   notify(message);
-  // };
-
-
 
 
 
@@ -294,134 +286,7 @@ const saved = useCallback(
     );
   }
 
-
-
-
-
-console.log("dailyAttendance,,,,,,,,,,,,,,,,,,,,,,,", dailyAttendance);
-     
-
-  // return (
-      //     <AttendanceCtx.Provider value={api}>
-      //       <div className={styles.page}>
-
-      //       {view === "daily" && (
-      //   <DailyView
-      //     dailyAttendance={dailyAttendance}
-      //     dailyLoading={dailyLoading}
-      //     dailyError={dailyError}
-      //   />
-      // )}
-      //         {view === "monthly" && <MonthlyView />}
-      //         {view === "calendar" && <CalendarView />}
-      //         {view === "employee" && <EmployeeView />}
-      //         {view === "reports" && <ReportsView />}
-
-      //         {view === "daily" && (
-      //   <>
-      //     {/* <DailyView dailyAttendance={dailyAttendance} /> */}
-
-      //     <div style={{ marginTop: 24 }}>
-      //       <h2>Daily Attendance API Data</h2>
-
-      //       <p>
-      //         Selected Date: <strong>{date}</strong>
-      //       </p>
-
-      //       <button
-      //         type="button"
-      //         onClick={() => refetchDailyAttendance()}
-      //         disabled={dailyLoading}
-      //       >
-      //         {dailyLoading ? 'Loading...' : 'Refresh Attendance'}
-      //       </button>
-
-      //       {dailyLoading ? (
-      //         <p>Loading attendance records...</p>
-      //       ) : dailyError ? (
-      //         <p role="alert">{dailyError}</p>
-      //       ) : dailyAttendance.length === 0 ? (
-      //         <p>No attendance records found for {date}.</p>
-      //       ) : (
-      //         <div style={{ overflowX: 'auto', marginTop: 16 }}>
-      //           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-      //             <thead>
-      //               <tr>
-      //                 <th>Employee ID</th>
-      //                 <th>Department</th>
-      //                 <th>Check In</th>
-      //                 <th>Check Out</th>
-      //                 <th>Work Minutes</th>
-      //                 <th>Status</th>
-      //               </tr>
-      //             </thead>
-
-      //             <tbody>
-      //               {dailyAttendance.map((record) => (
-      //                 <tr key={record._id}>
-      //                   <td>{record.employeeId}</td>
-      //                   <td>{record.department || '-'}</td>
-      //                   <td>
-      //                     {record.checkIn
-      //                       ? new Date(record.checkIn).toLocaleTimeString('en-IN')
-      //                       : '-'}
-      //                   </td>
-      //                   <td>
-      //                     {record.checkOut
-      //                       ? new Date(record.checkOut).toLocaleTimeString('en-IN')
-      //                       : '-'}
-      //                   </td>
-      //                   <td>{record.workMinutes ?? 0}</td>
-      //                   <td>{record.status}</td>
-      //                 </tr>
-      //               ))}
-      //             </tbody>
-      //           </table>
-      //         </div>
-      //       )}
-      //     </div>
-      //   </>
-      //   )}
-
-      //         {modal?.kind === "mark" && (
-      //           <MarkModal key={`${modal.ids.join()}|${modal.date}`} initialIds={modal.ids} initialDate={modal.date} onClose={closeModal} onSaved={saved} />
-      //         )}
-      //         {modal?.kind === "import" && <ImportModal onClose={closeModal} onSaved={saved} />}
-      //         {modal?.kind === "settings" && <SettingsModal onClose={closeModal} onSaved={saved} />}
-      //         {modal?.kind === "profile" && <ProfileModal employeeId={modal.id} onClose={closeModal} />}
-
-      //         {toast && (
-      //           <div className={styles.toast} role="status">
-      //             <CheckCircle2 size={18} /> {toast}
-      //           </div>
-      //         )}
-      //       </div>
-
-
-      //     </AttendanceCtx.Provider>
-
-//       <AttendanceCtx.Provider value={api}>
-//   <div className={styles.page}>
-
-//     {view === 'daily' && (
-//       <DailyView
-//         dailyAttendance={dailyAttendance}
-//         dailyLoading={dailyLoading}
-//         dailyError={dailyError}
-//         refetch= {refetchDailyAttendance}
-//       />
-//     )}
-
-//     {view === 'monthly' && <MonthlyView />}
-//     {view === 'calendar' && <CalendarView />}
-//     {view === 'employee' && <EmployeeView />}
-//     {view === 'reports' && <ReportsView />}
-
-//   </div>
-// </AttendanceCtx.Provider>
-
-  // );
-
+    
   return (
   <AttendanceCtx.Provider value={api}>
     <div className={styles.page}>
@@ -434,20 +299,18 @@ console.log("dailyAttendance,,,,,,,,,,,,,,,,,,,,,,,", dailyAttendance);
         />
       )}
 
-      {view === "monthly" && <MonthlyView />}
+      {view === "monthly" && <MonthlyView
+      
+      
+      
+      />}
       {view === "calendar" && <CalendarView  />}
       {view === "employee" && <EmployeeView />}
       {view === "reports" && <ReportsView />}
 
       {/* Mark / Update Attendance Modal */}
       {modal?.kind === "mark" && (
-        // <MarkModal
-        //   key={`${modal.ids.join(",")}|${modal.date}`}
-        //   initialIds={modal.ids}
-        //   initialDate={modal.date}
-        //   onClose={closeModal}
-        //   onSaved={saved}
-        // />
+        
           <MarkModal
             key={`${modal.ids.join(",")}|${modal.date}`}
             initialIds={modal.ids}
@@ -460,8 +323,8 @@ console.log("dailyAttendance,,,,,,,,,,,,,,,,,,,,,,,", dailyAttendance);
             onDateChange={setDate}
             onReload={refetchDailyAttendance}
             dailyAttendance={dailyAttendance}
-              dailyLoading={dailyLoading}
-          dailyError={dailyError}
+            dailyLoading={dailyLoading}
+            dailyError={dailyError}
      
 
           />        

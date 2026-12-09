@@ -20,6 +20,7 @@ export interface DailyAttendanceRecord {
   dateKey: string;
   checkIn?: string | null;
   checkOut?: string | null;
+  checkInPhoto?: string | null;
   workMinutes: number;
   status: string;
   breaks?: {

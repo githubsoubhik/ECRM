@@ -36,7 +36,7 @@ import styles from "../attendance.module.css";
 
 import { type DailyAttendanceRecord } from '@/app/customHook/useAttendanceHistory';
 
-import { useAllAttendance } from '@/app/customHook/useAttendanceHistory';
+
 
 
 
@@ -217,7 +217,7 @@ export default function DailyView({
 
       
   const [directory, setDirectory] = useState<EmployeeDirectory | null>(null);
-  const [directoryError, setDirectoryError] = useState("");
+  const [ setDirectoryError] = useState("");
   
 
   const [office, setOffice] = useState("");
@@ -244,27 +244,6 @@ const directoryById = useMemo(
 );
 
 
-  // const employeeById = useMemo(
-  //   () => new Map(employees.map((employee) => [normalizeEmployeeId(employee.id), employee])),
-  //   [employees],
-  // );
-  // const records = useMemo(() => dailyAttendance.map((record) => {
-  //   const employee = employeeById.get(normalizeEmployeeId(record.employeeId));
-  //   return {
-  //     id: employee?.id ?? record.employeeId,
-  //     name: employee?.name ?? record.employeeId,
-  //     designation: employee?.designation,
-  //     photoUrl: employee?.photoUrl,
-  //     department: record.department || employee?.department || "",
-  //     employee,
-  //     record,
-  //     status: normalizeStatus(record.status),
-  //   };
-  // }), [dailyAttendance, employeeById]);
-
-  
-
-
 
 
 const employeeById = useMemo(
@@ -285,7 +264,7 @@ const records = useMemo(
   () =>
     dailyAttendance.map((record) => {
 
-      console.log("record....................", record);
+      //console.log("record....................", record);
 
       const normalizedId = normalizeEmployeeId(record.employeeId);
 
@@ -344,12 +323,7 @@ const attendanceReportData = useMemo(
   [records, date]
 );
 
-  // const s = {
-  //   total: employees.length || records.length,
-  //   present: records.filter(({ status }) => status === "present" || status === "late" || status === "half-day").length,
-  //   absent: records.filter(({ status }) => status === "absent").length,
-  //   leave: records.filter(({ status }) => status === "leave").length,
-  // };
+ 
   const isToday = date === ctx.today;
   const query = filters.q.trim().toLowerCase();
   const rows = records.filter((row) =>
@@ -411,8 +385,8 @@ const attendanceReportData = useMemo(
         if (!controller.signal.aborted) setDirectory(result);
       } catch (error) {
         if (!controller.signal.aborted) {
-          setDirectoryError(
-            error instanceof Error ? error.message : "Unable to load employee details.",
+          setDirectoryError (
+          error instanceof Error ? error.message : "Unable to load employee details.",
           );
         }
       }
@@ -453,43 +427,6 @@ const s = useMemo(() => {
     leave,
   };
 }, [dailyAttendance, records]);
-
-  // const statCards = (
-  //   <section className={cx(styles.stats, styles.stats4)}>
-  //     <StatCard layout="labelTop" icon={Users} color="#4f6bed" soft="#e8ecfd" label="Total Employees" value={s.total} />
-  //     <StatCard
-  //       layout="labelTop"
-  //       icon={UserCheck}
-  //       color="#22a55b"
-  //       soft="#e3f6ea"
-  //       label={isToday ? "Present Today" : "Present"}
-  //       value={toatalEmployees}
-  //       badge={{ text: `${pct(s.present, s.total)}%`, color: "#15803d", soft: "#e3f6ea" }}
-  //     />
-  //     <StatCard
-  //       layout="labelTop"
-  //       icon={UserX}
-  //       color="#ef4444"
-  //       soft="#fde8e8"
-  //       label={isToday ? "Absent Today" : "Absent"}
-  //       value={s.present}
-  //       badge={{ text: `${pct(s.absent, s.total)}%`, color: "#dc2626", soft: "#fde8e8" }}
-  //     />
-  //     <StatCard
-  //       layout="labelTop"
-  //       icon={CalendarClock}
-  //       color="#e0a526"
-  //       soft="#fef3dc"
-  //       label="On Leave"
-  //       value={s.absent}
-  //       badge={{ text: `${pct(s.leave, s.total)}%`, color: "#b7791f", soft: "#fef3dc" }}
-  //     />
-  //   </section>
-  // );
-
-
-
-  // employees  data 
 
 
 
