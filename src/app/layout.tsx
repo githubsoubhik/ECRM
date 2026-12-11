@@ -4,7 +4,7 @@ import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import Providers from './providers';
 
-
+import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -24,13 +24,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
+
+   <AppRouterCacheProvider options={{ enableCssLayer: true }}>    
   <Providers>
 
-
+ 
     {children}
    
+ 
 
   </Providers>
+ </AppRouterCacheProvider>
 
   <Toaster position="top-center" />
 </body>

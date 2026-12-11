@@ -385,7 +385,7 @@ const attendanceReportData = useMemo(
         if (!controller.signal.aborted) setDirectory(result);
       } catch (error) {
         if (!controller.signal.aborted) {
-          setDirectoryError (
+          setDirectoryError(
           error instanceof Error ? error.message : "Unable to load employee details.",
           );
         }

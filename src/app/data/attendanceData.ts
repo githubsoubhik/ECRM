@@ -523,7 +523,7 @@ export interface ActivityItem {
 
 export function recentActivity(e: Employee, ctx: AttContext, limit = 5): ActivityItem[] {
   const items: ActivityItem[] = [];
-  const office = e.officeLocation.replace("PAVION Office - ", "Office (") + (e.officeLocation.includes("-") ? ")" : "");
+  //const office = e.officeLocation.replace("PAVION Office - ", "Office (") + (e.officeLocation.includes("-") ? ")" : "");
   for (let i = 0; i < 20 && items.length < limit; i++) {
     const date = addDays(ctx.today, -i);
     const r = recordFor(e, date, ctx);

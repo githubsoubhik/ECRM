@@ -69,10 +69,14 @@ import { Suspense} from "react";
 import { useSearchParams } from "next/navigation";
 
 import {fetchWithAuth} from '../../../../../lib/fetchWithAuth.js';
+import { useAllAttendance } from "@/app/customHook/useAttendanceHistory";
+// import EmployeeProfileModal from "../Attendance/components/EmployeeprofileModal";
+
 
 /* ------------------------------------------------------------------ */
 /* Look-up tables                                                      */
 /* ------------------------------------------------------------------ */
+
 
 
 
@@ -111,7 +115,12 @@ const initials = (name: string) =>
     .map((p) => p[0]!.toUpperCase())
     .join("");
 
+   
 
+const handelProfile = () => {
+
+  console.log("hi")
+}
 
 function useIsMobile(breakpoint = 767) {
   const [mobile, setMobile] = useState(false);
@@ -124,14 +133,6 @@ function useIsMobile(breakpoint = 767) {
   }, [breakpoint]);
   return mobile;
 }
-
-
-
-
-
-
-
-
 
 function Avatar({ member, size }: { member: TeamMember; size: number }) {
   const [failed, setFailed] = useState(false);
@@ -195,17 +196,14 @@ function Select({
 }
 
 function MemberMenu({
-  member,
-  open,
-  onToggle,
-  onLeaveToggle,
-  onRemove,
+ member, open, onToggle, onLeaveToggle, onRemove, onViewProfile,
 }: {
   member: TeamMember;
   open: boolean;
   onToggle: () => void;
   onLeaveToggle: () => void;
   onRemove?: () => void;
+  onViewProfile: () => void;
 }) {
   return (
     <div className={styles.menuWrap} data-menu>
@@ -214,6 +212,9 @@ function MemberMenu({
       </button>
       {open && (
         <div className={styles.menu} role="menu">
+          <a href={`mailto:${member.email}`} role="menuitem" onClick={()=>handelProfile} > 
+            <Mail size={15} /> View / Edit Profile
+          </a>
           <a href={`mailto:${member.email}`} role="menuitem">
             <Mail size={15} /> Send email
           </a>
@@ -250,7 +251,7 @@ const PhoneSolid = () => (
 );
 
 
-//console.log("REQUEST PASSWORD", `reserequests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:", "reset-requests:");
+
 
 
 
@@ -290,6 +291,9 @@ function MemberCard({
     </div>
   );
 
+
+
+
   return (
     <article
       id={`emp-${member.id}`}
@@ -304,7 +308,9 @@ function MemberCard({
       <div className={styles.cardTop}>
         <StatusBadge status={member.status} />
       </div>
-      <MemberMenu member={member} open={menuOpen} onToggle={onMenuToggle} onLeaveToggle={onLeaveToggle} onRemove={onRemove} />
+     
+      <MemberMenu member={member} open={menuOpen} onToggle={onMenuToggle}
+  onLeaveToggle={onLeaveToggle} onRemove={onRemove} onViewProfile={onViewProfile} />
       <div className={styles.info}>
         <h3>{member.name}</h3>
         <p className={styles.role}>{member.designation}</p>
@@ -837,9 +843,140 @@ function ConfirmRemoveModal({
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
+
+const getTodayDateKey = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const normalizeEmployeeId = (id: unknown) =>
+  String(id ?? "")
+    .replace(/\s+/g, "")
+    .toUpperCase();
+
 export default function TeamPage() {
   const [team, setTeam] = useState<TeamMember[]>(INITIAL_TEAM);
   const [refreshCounter, setRefreshCounter] = useState(0);
+
+  // Today's attendance date
+const [attendanceDate] = useState(getTodayDateKey);
+
+// Fetch all attendance records only once for this date
+const {
+  records: dailyAttendance,
+  loading: dailyLoading,
+  error: dailyError,
+  refetch: refetchDailyAttendance,
+} = useAllAttendance(attendanceDate);
+
+const teamWithAttendance = useMemo(() => {
+  // Do not classify everyone as absent while the API is loading
+  // or when the attendance request has failed.
+  if (dailyLoading || dailyError) {
+    return team;
+  }
+
+  // Create employee ID -> attendance record mapping
+  const attendanceMap = new Map(
+    dailyAttendance.map((record) => [
+      normalizeEmployeeId(record.employeeId),
+      record,
+    ])
+  );
+
+  return team.map((member) => {
+    const employeeId = normalizeEmployeeId(member.id);
+
+    const record = attendanceMap.get(employeeId);
+
+    let employeeStatus: TeamStatus;
+
+    if (!record) {
+      // Employee has no attendance record for this date.
+      employeeStatus = "Absent";
+    } else {
+      const apiStatus = String(record.status || "")
+        .trim()
+        .toLowerCase();
+
+      if (apiStatus === "absent") {
+        employeeStatus = "Absent";
+      } else if (
+        apiStatus === "leave" ||
+        apiStatus === "on leave"
+      ) {
+        employeeStatus = "On Leave";
+      } else {
+        // Present, Late, Half Day or another recorded
+        // attendance status is displayed as Present.
+        employeeStatus = "Present";
+      }
+    }
+
+    return {
+      ...member,
+      status: employeeStatus,
+    };
+  });
+}, [team, dailyAttendance, dailyLoading, dailyError]);
+
+
+// const teamWithAttendance = useMemo(() => {
+//   // Do not classify everyone as absent while the API is loading
+//   // or when the attendance request has failed.
+//   if (dailyLoading || dailyError) {
+//     return team;
+//   }
+
+//   // Create employee ID -> attendance record mapping
+//   const attendanceMap = new Map(
+//     dailyAttendance.map((record) => [
+//       normalizeEmployeeId(record.employeeId),
+//       record,
+//     ])
+//   );
+
+//   return team.map((member) => {
+//     const employeeId = normalizeEmployeeId(member.id);
+
+//     const record = attendanceMap.get(employeeId);
+
+//     let employeeStatus: TeamStatus;
+
+//     if (!record) {
+//       // Employee has no attendance record for this date.
+//       employeeStatus = "Absent";
+//     } else {
+//       const apiStatus = String(record.status || "")
+//         .trim()
+//         .toLowerCase();
+
+//       if (apiStatus === "absent") {
+//         employeeStatus = "Absent";
+//       } else if (
+//         apiStatus === "leave" ||
+//         apiStatus === "on leave"
+//       ) {
+//         employeeStatus = "On Leave";
+//       } else {
+//         // Present, Late, Half Day or another recorded
+//         // attendance status is displayed as Present.
+//         employeeStatus = "Present";
+//       }
+//     }
+
+//     return {
+//       ...member,
+//       status: employeeStatus,
+//     };
+//   });
+// }, [team, dailyAttendance, dailyLoading, dailyError]);
+
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("");
   const [designation, setDesignation] = useState("");
@@ -897,6 +1034,7 @@ const toPhotoUrl = (p?: string) => {
 };
 
 
+const [profileFor, setProfileFor] = useState<TeamMember | null>(null);
 
   useEffect(() => {
   async function fetchTeam() {
@@ -905,7 +1043,7 @@ const toPhotoUrl = (p?: string) => {
 
       const result = await res.json();
 
-      // console.log("fetched", result);
+       console.log("fetched", result);
 
       const members = result.data.map((emp: any) => ({
 
@@ -925,6 +1063,8 @@ const toPhotoUrl = (p?: string) => {
 
         officeLocation: "PAVION Office - Kolkata",
 
+        
+
         //  photoUrl: emp.profileImage || "",
 
        photoUrl: emp.profileImage
@@ -942,13 +1082,17 @@ const toPhotoUrl = (p?: string) => {
 
         phone: emp.phone,
 
+        role: emp.role,
+         raw: emp,   // full API record, used by the profile modal
+
         shiftStart: "09:30",
             
 
-        status:
-          emp.status === "Active"
-            ? "Absent"
-            : "Absent",
+      
+          status:
+  emp.status === "Active"
+    ? "Present"
+    : "Absent",
       }));
 
       setTeam(members);
@@ -985,20 +1129,57 @@ const toPhotoUrl = (p?: string) => {
     return () => document.removeEventListener("mousedown", close);
   }, [menuFor]);
 
-  const summary = useMemo(() => teamSummary(team), [team]);
-  const departments = useMemo(() => departmentCounts(team), [team]);
+  // const summary = useMemo(() => teamSummary(team), [team]);
+  // const departments = useMemo(() => departmentCounts(team), [team]);
+
+  const summary = useMemo(
+  () => teamSummary(teamWithAttendance),
+  [teamWithAttendance]
+);
+
+
+
+
+const departments = useMemo(
+  () => departmentCounts(teamWithAttendance),
+  [teamWithAttendance]
+);
+
   const designations = useMemo(() => [...new Set(team.map((m) => m.designation))].sort(), [team]);
 
+  {dailyLoading && (
+  <p style={{ color: "#64748b", fontSize: 13, marginBottom: 12 }}>
+    Loading today's attendance...
+  </p>
+)}
+
+
+
+  // const filtered = useMemo(() => {
+  //   const q = query.trim().toLowerCase();
+  //   return team.filter(
+  //     (m) =>
+  //       (!q || [m.name, m.department, m.designation, m.email].some((v) => v.toLowerCase().includes(q))) &&
+  //       (!department || m.department === department) &&
+  //       (!designation || m.designation === designation) &&
+  //       (!status || m.status === status) 
+  //   );
+  // }, [team, query, department, designation, status]);
+
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return team.filter(
-      (m) =>
-        (!q || [m.name, m.department, m.designation, m.email].some((v) => v.toLowerCase().includes(q))) &&
-        (!department || m.department === department) &&
-        (!designation || m.designation === designation) &&
-        (!status || m.status === status) 
-    );
-  }, [team, query, department, designation, status]);
+  const q = query.trim().toLowerCase();
+
+  return teamWithAttendance.filter(
+    (m) =>
+      (!q ||
+        [m.name, m.department, m.designation, m.email].some((v) =>
+          v.toLowerCase().includes(q)
+        )) &&
+      (!department || m.department === department) &&
+      (!designation || m.designation === designation) &&
+      (!status || m.status === status)
+  );
+}, [teamWithAttendance, query, department, designation, status]);
 
   const activeFilters = [department, designation, status].filter(Boolean).length;
 
@@ -1237,7 +1418,7 @@ const canReset = ["Super Admin", "Admin", "Hr"].includes(myRole);
             handleReset={handleReset}
             canReset={canReset}
 
-             
+           // onViewProfile={() => { setMenuFor(null); setProfileFor(m); }}       
   highlight={highlightId === m.id}
           />
         ))}
@@ -1313,6 +1494,22 @@ const canReset = ["Super Admin", "Admin", "Hr"].includes(myRole);
           )}
         </div>
       )}
+       {profileFor && (
+
+
+  <EmployeeProfileModal
+    member={profileFor as any}
+    canEdit={canReset}
+    departments={DEPARTMENTS}
+    roles={ROLES}
+    onClose={() => setProfileFor(null)}
+    onSaved={(msg) => {
+      setProfileFor(null);
+      setRefreshCounter((c) => c + 1);
+      setToast({ text: msg });
+    }}
+  />
+)}
 
       {tempPw && <TempPasswordModal data={tempPw} onClose={() => setTempPw(null)} />}
     </div>

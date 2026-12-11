@@ -1,16 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import toast from "react-hot-toast";
-import {
-  CssVarsProvider, Alert, Button, FormControl, FormLabel,
-  IconButton, Input, Modal, ModalDialog, Typography,
-} from "@mui/joy";
-import { Eye, EyeOff, Lock } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Lock, LogOut } from "lucide-react";
 import { fetchWithAuth } from "../../../../../lib/fetchWithAuth"; // adjust the path
 
 const BASE = "/api/regemployee";
 const GREEN = "#123c33";
+const GREEN_HOVER = "#0c2b25";
+const GREEN_SOFT = "#e8f3f0";
 
 export default function ForcePasswordChangeModal() {
   const [open, setOpen] = useState(false);
@@ -24,7 +23,9 @@ export default function ForcePasswordChangeModal() {
     try {
       const res = await fetchWithAuth(`${BASE}/me`);
       const result = await res.json().catch(() => ({}));
-      if (result?.success && result.data?.mustChangePassword === true) setOpen(true);
+      if (result?.success && result.data?.mustChangePassword === true) {
+        setOpen(true);
+      }
     } catch {}
   }, []);
 
@@ -36,22 +37,51 @@ export default function ForcePasswordChangeModal() {
     return () => window.removeEventListener("password-change-required", onBlocked);
   }, [checkFlag]);
 
+  // Lock background scroll and block Escape key while open
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const blockEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("keydown", blockEsc, true);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", blockEsc, true);
+    };
+  }, [open]);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!pw.current || !pw.next) return setError("Fill in all fields.");
-    if (pw.next.length < 6) return setError("New password must be at least 6 characters.");
+    if (pw.next.length < 6) {
+      return setError("New password must be at least 6 characters.");
+    }
     if (pw.next !== pw.confirm) return setError("Passwords do not match.");
-    if (pw.next === pw.current) return setError("New password must differ from the temporary one.");
+    if (pw.next === pw.current) {
+      return setError("New password must differ from the temporary one.");
+    }
 
     setBusy(true);
     try {
       const res = await fetchWithAuth(`${BASE}/me/password`, {
         method: "PUT",
-        body: JSON.stringify({ currentPassword: pw.current, newPassword: pw.next }),
+        body: JSON.stringify({
+          currentPassword: pw.current,
+          newPassword: pw.next,
+        }),
       });
       const result = await res.json().catch(() => ({}));
-      if (!res.ok || !result.success) throw new Error(result.message || "Failed to change password.");
+      if (!res.ok || !result.success) {
+        throw new Error(result.message || "Failed to change password.");
+      }
 
       toast.success("Password changed.");
       setPw({ current: "", next: "", confirm: "" });
@@ -64,74 +94,260 @@ export default function ForcePasswordChangeModal() {
   };
 
   const logout = async () => {
-    try { await fetchWithAuth("/api/auth/logout", { method: "POST" }); }
-    finally { window.location.href = "/login"; }
+    try {
+      await fetchWithAuth("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.location.href = "/login";
+    }
   };
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
-    <CssVarsProvider>
-      {/* onClose is empty, so Esc and backdrop clicks do nothing */}
-      <Modal open onClose={() => {}} sx={{ zIndex: 3000 }}>
-        <ModalDialog role="alertdialog" sx={{ width: "min(440px, 92vw)", borderRadius: "16px", p: 3 }}>
-          <form onSubmit={submit} style={{ display: "grid", gap: 16 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <Lock size={20} color={GREEN} />
-              <Typography level="title-lg">Set a new password</Typography>
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "11px 14px",
+    borderRadius: "10px",
+    border: "1px solid #cbd5e1",
+    backgroundColor: "#ffffff",
+    fontSize: "14px",
+    color: "#0f172a",
+    outline: "none",
+    transition: "border-color 150ms ease, box-shadow 150ms ease",
+  };
+
+  const labelStyle: React.CSSProperties = {
+    display: "block",
+    fontSize: "13px",
+    fontWeight: 600,
+    color: "#334155",
+    marginBottom: "6px",
+  };
+
+  return createPortal(
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="force-pw-title"
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "20px",
+        backgroundColor: "rgba(15, 23, 42, 0.55)",
+        backdropFilter: "blur(4px)",
+        boxSizing: "border-box",
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "450px",
+          backgroundColor: "#ffffff",
+          borderRadius: "18px",
+          border: "1px solid #e2e8f0",
+          boxShadow: "0 20px 45px rgba(15, 23, 42, 0.22)",
+          padding: "28px 30px",
+          boxSizing: "border-box",
+        }}
+      >
+        <form
+          onSubmit={submit}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "18px",
+            margin: 0,
+          }}
+        >
+          {/* Header */}
+          <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
+            <div
+              style={{
+                width: "42px",
+                height: "42px",
+                borderRadius: "12px",
+                backgroundColor: GREEN_SOFT,
+                color: GREEN,
+                display: "grid",
+                placeItems: "center",
+                flexShrink: 0,
+              }}
+            >
+              <Lock size={20} />
             </div>
-            <Typography level="body-sm">
-              You signed in with a temporary password. You must set a new one before using the app.
-            </Typography>
+            <div>
+              <h2
+                id="force-pw-title"
+                style={{
+                  margin: 0,
+                  fontSize: "19px",
+                  fontWeight: 700,
+                  color: "#0f172a",
+                  lineHeight: 1.25,
+                }}
+              >
+                Set a new password
+              </h2>
+              <p
+                style={{
+                  margin: "5px 0 0 0",
+                  fontSize: "13.5px",
+                  lineHeight: 1.5,
+                  color: "#64748b",
+                }}
+              >
+                You signed in with a temporary password. You must set a new one
+                before using the app.
+              </p>
+            </div>
+          </div>
 
-            {error && <Alert color="danger" variant="soft">{error}</Alert>}
+          {/* Error Alert */}
+          {error && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                padding: "12px 14px",
+                borderRadius: "10px",
+                backgroundColor: "#fef2f2",
+                border: "1px solid #fecaca",
+                color: "#b91c1c",
+                fontSize: "13.5px",
+                fontWeight: 500,
+              }}
+            >
+              <AlertCircle size={17} style={{ flexShrink: 0 }} />
+              <span>{error}</span>
+            </div>
+          )}
 
-            <FormControl>
-              <FormLabel>Temporary password</FormLabel>
-              <Input
+          {/* Temporary Password */}
+          <div>
+            <label style={labelStyle}>Temporary password</label>
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <input
                 type={show ? "text" : "password"}
                 value={pw.current}
                 onChange={(e) => setPw({ ...pw, current: e.target.value })}
                 autoFocus
                 autoComplete="current-password"
-                endDecorator={
-                  <IconButton variant="plain" onClick={() => setShow((s) => !s)} aria-label="Toggle visibility">
-                    {show ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </IconButton>
-                }
+                style={{ ...inputStyle, paddingRight: "42px" }}
               />
-            </FormControl>
+              <button
+                type="button"
+                onClick={() => setShow((s) => !s)}
+                aria-label="Toggle visibility"
+                style={{
+                  position: "absolute",
+                  right: "10px",
+                  background: "none",
+                  border: "none",
+                  padding: "4px",
+                  color: "#64748b",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                {show ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </div>
 
-            <FormControl>
-              <FormLabel>New password</FormLabel>
-              <Input
-                type={show ? "text" : "password"}
-                value={pw.next}
-                onChange={(e) => setPw({ ...pw, next: e.target.value })}
-                placeholder="Min. 6 characters"
-                autoComplete="new-password"
-              />
-            </FormControl>
+          {/* New Password */}
+          <div>
+            <label style={labelStyle}>New password</label>
+            <input
+              type={show ? "text" : "password"}
+              value={pw.next}
+              onChange={(e) => setPw({ ...pw, next: e.target.value })}
+              placeholder="Min. 6 characters"
+              autoComplete="new-password"
+              style={inputStyle}
+            />
+          </div>
 
-            <FormControl>
-              <FormLabel>Confirm new password</FormLabel>
-              <Input
-                type={show ? "text" : "password"}
-                value={pw.confirm}
-                onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
-                autoComplete="new-password"
-              />
-            </FormControl>
+          {/* Confirm Password */}
+          <div>
+            <label style={labelStyle}>Confirm new password</label>
+            <input
+              type={show ? "text" : "password"}
+              value={pw.confirm}
+              onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
+              autoComplete="new-password"
+              style={inputStyle}
+            />
+          </div>
 
-            <Button type="submit" loading={busy} sx={{ bgcolor: GREEN, color: "#fff", "&:hover": { bgcolor: "#0c2b25" } }}>
-              Update Password
-            </Button>
-            <Button variant="plain" color="neutral" size="sm" onClick={logout} disabled={busy}>
+          {/* Actions */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+              marginTop: "4px",
+            }}
+          >
+            <button
+              type="submit"
+              disabled={busy}
+              onMouseEnter={(e) => {
+                if (!busy) e.currentTarget.style.backgroundColor = GREEN_HOVER;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = GREEN;
+              }}
+              style={{
+                width: "100%",
+                padding: "12px 18px",
+                borderRadius: "10px",
+                border: "none",
+                backgroundColor: GREEN,
+                color: "#ffffff",
+                fontSize: "14.5px",
+                fontWeight: 600,
+                cursor: busy ? "not-allowed" : "pointer",
+                opacity: busy ? 0.75 : 1,
+                boxShadow: "0 2px 8px rgba(18, 60, 51, 0.22)",
+                transition: "background-color 150ms ease",
+              }}
+            >
+              {busy ? "Updating Password..." : "Update Password"}
+            </button>
+
+            <button
+              type="button"
+              onClick={logout}
+              disabled={busy}
+              style={{
+                width: "100%",
+                padding: "10px 16px",
+                borderRadius: "10px",
+                border: "none",
+                backgroundColor: "transparent",
+                color: "#64748b",
+                fontSize: "13.5px",
+                fontWeight: 600,
+                cursor: busy ? "not-allowed" : "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
+              }}
+            >
+              <LogOut size={15} />
               Log out instead
-            </Button>
-          </form>
-        </ModalDialog>
-      </Modal>
-    </CssVarsProvider>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>,
+    document.body
   );
 }

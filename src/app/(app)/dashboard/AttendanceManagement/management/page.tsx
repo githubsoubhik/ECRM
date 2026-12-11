@@ -299,14 +299,16 @@ const saved = useCallback(
         />
       )}
 
-      {view === "monthly" && <MonthlyView
+     {view === "monthly" && <MonthlyView
       
-      
-      
+    
       />}
-      {view === "calendar" && <CalendarView  />}
+      {view === "calendar"  && <CalendarView  />}
+      
+        
+
       {view === "employee" && <EmployeeView />}
-      {view === "reports" && <ReportsView />}
+      {view === "reports" && <ReportsView />} 
 
       {/* Mark / Update Attendance Modal */}
       {modal?.kind === "mark" && (
